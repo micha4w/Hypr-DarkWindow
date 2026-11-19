@@ -30,7 +30,7 @@ std::string SpecialVariables::EditSource(const std::string& originalSource, std:
         }
     };
 
-    replaceIdentifier(pixelGetter, "v_TexCoord", "texCoord");
+    replaceIdentifier(pixelGetter, "v_texcoord", "texCoord");
 
     std::string source = R"glsl(
 uniform float x_Time;
