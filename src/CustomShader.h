@@ -37,7 +37,6 @@ struct SpecialVariables
 
     std::array<GLint, (size_t) SpecialUniforms::_Count> UniformLocations;
 
-    static std::string EditSource(const std::string& originalSource, std::string pixelGetter);
     void PrimeUniforms(const SP<CShader>& shader);
     void SetUniforms(ShadedElement& config, const UniformVariables& vars);
 };
@@ -66,8 +65,8 @@ struct CompiledShaders
 
     ~CompiledShaders();
 
-    std::string EditShader(const std::string& originalSource);
-    void TestCompilation(const Uniforms& args);
+    std::string EditShader(std::string originalSource);
+    void TestCompilation(const std::string& id, const Uniforms& args);
 
     ShaderVariant& GetOrCreateVariant(Render::SShaderVariant features, std::function<SP<CShader>()> create);
 };

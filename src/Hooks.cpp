@@ -128,8 +128,19 @@ HOOK_FUNCTION(
                 std::string fragSrc = Render::g_pShaderLoader->getVariantSource(frag, variant);
                 std::string modifiedFragSrc = shaders->Compiled->EditShader(fragSrc);
 
+                // std::ofstream source("/home/micha4w/Code/Linux/Hypr-DarkWindow/scratchpad/" + shaders->ID + ".frag");
+                // source << modifiedFragSrc;
+                // source.close();
+
                 auto newShader = makeShared<CShader>();
                 newShader->createProgram(thisptr->m_shaders->TEXVERTSRC, modifiedFragSrc, true, true);
+
+                if (newShader->program() == 0)
+                {
+                    Log::logger->log(Log::ERR, "Hypr-DarkWindow", "Failed to compile this Code:\n{}", modifiedFragSrc);
+                    throw g.Efmt("Failed to compile shader variant, check logs for details");
+                }
+
                 return newShader;
             }
         );

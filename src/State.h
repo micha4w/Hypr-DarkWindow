@@ -180,8 +180,13 @@ struct State
         if (!HyprlandAPI::addConfigValueV2(Handle, LoadShaders))
             throw Efmt("Failed to add config value {}", LOAD_SHADERS_KEY);
 
-        WindowRuleShade = Desktop::Rule::windowEffects()->registerEffect("darkwindow:shade");
-        LayerRuleShade = Desktop::Rule::layerEffects()->registerEffect("darkwindow:shade");
+        auto ruleValue = Config::Values::CStringValue(
+            "darkwindow:shade", "A shader config string built using `hl.plugin.darkwindow.build_rule_effect`", ""
+        );
+        WindowRuleShade =
+            HyprlandAPI::addWindowEffect(Handle, "darkwindow:shade", makeShared<Config::Values::CStringValue>(ruleValue));
+        LayerRuleShade =
+            HyprlandAPI::addLayerEffect(Handle, "darkwindow:shade", makeShared<Config::Values::CStringValue>(ruleValue));
     }
 
     Hyprutils::String::CConstVarList Config_LoadedShaders()
@@ -191,8 +196,8 @@ struct State
 
     void RemoveConfigValues()
     {
-        Desktop::Rule::windowEffects()->unregisterEffect(WindowRuleShade);
-        Desktop::Rule::layerEffects()->unregisterEffect(LayerRuleShade);
+        HyprlandAPI::removeWindowEffect(Handle, WindowRuleShade);
+        HyprlandAPI::removeLayerEffect(Handle, LayerRuleShade);
     }
 
 

@@ -179,7 +179,7 @@ ShaderInstance* ShadeManager::AddShader(ShaderDefinition&& def)
 
     try
     {
-        shader.Compiled->TestCompilation(shader.Args);
+        shader.Compiled->TestCompilation(shader.ID, shader.Args);
 
         for (auto& [_, variant] : shader.Compiled->FragVariants)
             variant.PrimeUniforms(shader.Args);
@@ -279,7 +279,7 @@ void ShadeManager::ApplyRuleShader(ElementT ele)
     auto& props = ele->m_ruleApplicator->m_otherProps.props;
 
     if (auto it = props.find(g.GetRule(ele)); it != props.end())
-        newShader = it->second->effect;
+        newShader = it->second->value.parsed->toString();
 
     auto& eles = getShadedElements<ElementT>();
 

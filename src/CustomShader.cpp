@@ -1,63 +1,31 @@
 #include "CustomShader.h"
 
-#include <exception>
 #include <ranges>
-#include <unordered_set>
 
 #include "State.h"
 
-std::string SpecialVariables::EditSource(const std::string& originalSource, std::string pixelGetter)
+static void replaceIdentifier(std::string& str, const std::string_view& from, const std::string_view& to)
 {
-    static const auto replaceIdentifier = [](std::string& str, const std::string_view& from, const std::string_view& to)
+    size_t pos = 0;
+    while ((pos = str.find(from, pos)) != std::string::npos)
     {
-        size_t pos = 0;
-        while ((pos = str.find(from, pos)) != std::string::npos)
+        static const auto isIdentifierChar = [](char c) { return std::isalnum(c) || c == '_'; };
+
+        bool borderStart = pos == 0 || !isIdentifierChar(str[pos - 1]);
+        bool borderEnd = pos + from.size() >= str.size() || !isIdentifierChar(str[pos + from.size()]);
+
+        if (borderStart && borderEnd)
         {
-            static const auto isIdentifierChar = [](char c) { return std::isalnum(c) || c == '_'; };
-
-            bool borderStart = pos == 0 || !isIdentifierChar(str[pos - 1]);
-            bool borderEnd = pos + from.size() >= str.size() || !isIdentifierChar(str[pos + from.size()]);
-
-            if (borderStart && borderEnd)
-            {
-                str.replace(pos, from.size(), to);
-                pos += to.size();
-            }
-            else
-            {
-                pos += from.size();
-            }
+            str.replace(pos, from.size(), to);
+            pos += to.size();
         }
-    };
+        else
+        {
+            pos += from.size();
+        }
+    }
+};
 
-    replaceIdentifier(pixelGetter, "v_texcoord", "texCoord");
-
-    std::string source = R"glsl(
-uniform float x_Time;
-uniform float x_FadeIn;
-uniform float x_FadeOut;
-uniform vec2  x_CursorPos;
-uniform vec2  x_WindowSize;
-uniform float x_MonitorScale;
-
-vec4 x_Texture(vec2 texCoord) {
-    return )glsl" + pixelGetter +
-                         R"glsl(;
-}
-
-vec4 x_TextureOffset(vec2 pixelOffset) {
-    return x_Texture(x_TexCoord - pixelOffset / x_WindowSize);
-}
-        )glsl" + originalSource;
-
-    replaceIdentifier(source, "x_PixelPos", "(x_TexCoord * x_WindowSize)");
-
-    // So we can provide API stability even if Hyprland changes its variable names
-    replaceIdentifier(source, "x_Tex", "tex");
-    replaceIdentifier(source, "x_TexCoord", "v_texcoord");
-
-    return source;
-}
 
 void SpecialVariables::PrimeUniforms(const SP<CShader>& shader)
 {
@@ -174,36 +142,66 @@ CompiledShaders::~CompiledShaders()
     FragVariants.clear();
 }
 
-std::string CompiledShaders::EditShader(const std::string& originalSource)
+std::string CompiledShaders::EditShader(std::string originalSource)
 {
-    std::string source = originalSource;
+    std::string source = R"glsl(
+uniform float x_Time;
+uniform float x_FadeIn;
+uniform float x_FadeOut;
+uniform vec2  x_CursorPos;
+uniform vec2  x_WindowSize;
+uniform float x_MonitorScale;
 
-    size_t pixColorDef = source.find("vec4 pixColor =");
-    if (pixColorDef == std::string::npos)
-        throw g.Efmt("Frag source does not contain an occurence of 'vec4 pixColor ='");
-
-    size_t defEnd = source.find(';', pixColorDef);
-    if (defEnd == std::string::npos)
-        throw g.Efmt("Frag source does not contain a ';' after 'vec4 pixColor ='");
-
-    source.insert(defEnd + 1, "\n    windowShader(pixColor);");
-
-    std::string pixelGetter = source.substr(pixColorDef + 15, defEnd - (pixColorDef + 15));
-    std::string customSource = SpecialVariables::EditSource(CustomSource, pixelGetter);
-
-    size_t main = source.find("void main(");
-    if (main == std::string::npos)
-        throw g.Efmt("Frag source does not contain an occurence of 'void main('");
-
-    source.insert(main, customSource + "\n\n");
-    return source;
+vec4 x_Texture(vec2 texCoord) {
+    return texture(x_Tex, texCoord);
 }
 
-void CompiledShaders::TestCompilation(const Uniforms& args)
+vec4 x_TextureOffset(vec2 pixelOffset) {
+    return x_Texture(x_TexCoord - pixelOffset / x_WindowSize);
+}
+
+struct _darkwindow_sampler2D { bool _; };
+_darkwindow_sampler2D _darkwindow_tex = _darkwindow_sampler2D(true);
+
+)glsl" + CustomSource + R"glsl(
+
+vec4 _darkwindow_texture(_darkwindow_sampler2D s, vec2 uv) {
+    vec4 c = x_Texture(uv);
+    windowShader(c);
+    return c;
+}
+vec4 _darkwindow_texture(sampler2D          s, vec2 uv) { return texture(s, uv); }
+#if USE_EXTERNAL
+vec4 _darkwindow_texture(samplerExternalOES s, vec2 uv) { return texture(s, uv); }
+#endif
+
+        )glsl";
+
+    replaceIdentifier(source, "x_PixelPos", "(x_TexCoord * x_WindowSize)");
+
+    // So we can provide API stability even if Hyprland changes its variable names
+    replaceIdentifier(source, "x_Tex", "tex");
+    replaceIdentifier(source, "x_TexCoord", "v_texcoord");
+
+    replaceIdentifier(originalSource, "texture", "_darkwindow_texture");
+    replaceIdentifier(originalSource, "tex", "_darkwindow_tex");
+    replaceIdentifier(originalSource, "_darkwindow_tex;", "tex;");  // unreplace the uniform lines
+
+    size_t afterTexUniforms = originalSource.find("uniform float alpha;");
+    if (afterTexUniforms == std::string::npos)
+        throw g.Efmt("Frag source does not contain an occurence of 'uniform float alpha;'");
+
+    originalSource.insert(afterTexUniforms, "\n" + source + "\n\n");
+    return originalSource;
+}
+
+void CompiledShaders::TestCompilation(const std::string& id, const Uniforms& args)
 {
     static const std::string testFragSource = R"glsl(
 #version 300 es
 precision highp float;
+
+#define USE_EXTERNAL 0
 
 in vec2 v_texcoord;
 uniform sampler2D tex;
@@ -212,8 +210,7 @@ uniform float alpha;
 layout(location = 0) out vec4 fragColor;
 void main() {
     // Simple dummy shader for a simple test
-    vec4 pixColor = vec4(1.0);
-    fragColor = pixColor;
+    fragColor = texture(tex, v_texcoord);
 }
     )glsl";
 
@@ -224,6 +221,9 @@ void main() {
 
     try
     {
+        // std::ofstream source("/home/micha4w/Code/Linux/Hypr-DarkWindow/scratchpad/" + id + ".frag");
+        // source << testFrag;
+
         if (!testShader->createProgram(Render::GL::g_pHyprOpenGL->m_shaders->TEXVERTSRC, testFrag, true, true))
         {
             Log::logger->log(Log::ERR, "Hypr-DarkWindow", "Failed to compile this Shader: {}", testFrag);
@@ -248,9 +248,6 @@ ShaderVariant& CompiledShaders::GetOrCreateVariant(Render::SShaderVariant featur
             return compiled_it->second;
 
         auto newShader = create();
-        if (newShader->program() == 0)
-            throw g.Efmt("Failed to compile shader variant, check logs for details");
-
         auto& variant = FragVariants[features] = ShaderVariant{ .Shader = newShader };
 
         for (auto* instance : Instances)
