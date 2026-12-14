@@ -14,18 +14,18 @@ static bool shouldRender(PHLLS ls, PHLMONITOR monitor)
 
 static bool shouldRender(PHLWINDOW window, PHLMONITOR monitor)
 {
-    return g_pHyprRenderer->shouldRenderWindow(window, monitor);
+    return Render::renderer()->shouldRenderWindow(window, monitor);
 }
 
 static void damageElement(PHLLS ls)
 {
     if (auto box = ls->logicalBox())
-        g_pHyprRenderer->damageBox(*box, false);
+        Render::renderer()->damageBox(*box, false);
 }
 
 static void damageElement(PHLWINDOW window)
 {
-    g_pHyprRenderer->damageWindow(window);
+    Render::renderer()->damageWindow(window);
 }
 
 ShaderDefinition ShaderDefinition::Parse(const std::string& shader)

@@ -138,7 +138,7 @@ void ShaderVariant::SetUniforms(ShadedElement& config, const UniformVariables& v
 
 CompiledShaders::~CompiledShaders()
 {
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     FragVariants.clear();
 }
 
@@ -217,16 +217,16 @@ void main() {
     std::string testFrag = EditShader(testFragSource);
     auto testShader = SP(new CShader());
 
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 
     try
     {
         // std::ofstream source("/home/micha4w/Code/Linux/Hypr-DarkWindow/scratchpad/" + id + ".frag");
         // source << testFrag;
 
-        if (!testShader->createProgram(Render::GL::g_pHyprOpenGL->m_shaders->TEXVERTSRC, testFrag, true, true))
+        if (!testShader->createProgram(Render::GL::gl()->m_shaders->TEXVERTSRC, testFrag, true, true))
         {
-            Log::logger->log(Log::ERR, "Hypr-DarkWindow", "Failed to compile this Shader: {}", testFrag);
+            Log::logger()->log(Log::ERR, "Hypr-DarkWindow", "Failed to compile this Shader: {}", testFrag);
             throw g.Efmt("Failed to compile Shader with Test Source, check logs for details");
         }
 

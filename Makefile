@@ -10,7 +10,7 @@ SRCS = $(wildcard $(SRC_DIR)/*.cpp)
 OBJS = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 DEPS = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.d, $(SRCS))
 
-INCLUDES = $(shell pkg-config --cflags pixman-1 libdrm hyprland hyprlang)
+INCLUDES = $(shell pkg-config --cflags pixman-1 libdrm hyprland)
 
 
 TARGET = $(OUT_DIR)/hypr-darkwindow.so

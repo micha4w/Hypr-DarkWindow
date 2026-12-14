@@ -150,7 +150,7 @@ struct State
             if (dladdr(hook.original, &info) && info.dli_sname)
                 name += " (" + std::string(info.dli_sname) + ")";
 
-            Log::logger->log(Log::INFO, "Hypr-DarkWindow", "Hooking {} at {}", name, hook.original);
+            Log::logger()->log(Log::INFO, "Hypr-DarkWindow", "Hooking {} at {}", name, hook.original);
 
             hook.hypr = HyprlandAPI::createFunctionHook(Handle, hook.original, hook.hookFunc);
             if (!hook.hypr->hook())
@@ -209,7 +209,7 @@ struct State
 
     void NotifyError(const std::string& err)
     {
-        Log::logger->log(Log::ERR, "Hypr-DarkWindow", err);
+        Log::logger()->log(Log::ERR, "Hypr-DarkWindow", err);
         HyprlandAPI::addNotification(Handle, "[Hypr-DarkWindow] " + err, CHyprColor(0xFFFF0000), 25'000);
     }
 
