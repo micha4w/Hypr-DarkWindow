@@ -14,7 +14,7 @@
 
 #include "CustomShader.h"
 
-// All hyprland includes are in this file so the private overwriting works correctly
+// Most hyprland includes are in this file so the private overwriting works correctly
 #define private   public
 #define protected public
 #include <hyprland/src/Compositor.hpp>
@@ -68,7 +68,7 @@
     }                                                                                               \
     retType _ns_##className_##methodName::hook args
 
-struct State
+struct DarkWindow
 {
     using WindowRuleEffect = Desktop::Rule::CWindowRuleEffectContainer::storageType;
     using LayerRuleEffect = Desktop::Rule::CLayerRuleEffectContainer::storageType;
@@ -231,4 +231,4 @@ struct State
     };
 };
 
-inline State g;
+inline DarkWindow g;

@@ -44,6 +44,7 @@ public:
     void MouseMove();
 
 private:
+    // maps never invalidate pointers
     std::map<std::string, ShaderInstance> m_Shaders;
 
     ShadedElement m_FailedCompilation;

@@ -2,7 +2,7 @@
 
 #include <ranges>
 
-#include "State.h"
+#include "DarkWindow.h"
 
 static void replaceIdentifier(std::string& str, const std::string_view& from, const std::string_view& to)
 {

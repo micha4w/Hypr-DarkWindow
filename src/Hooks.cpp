@@ -2,7 +2,7 @@
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 #include "CustomShader.h"
-#include "State.h"
+#include "DarkWindow.h"
 
 static ShadedElement* getShaderForSurfacePass(CSurfacePassElement* element)
 {

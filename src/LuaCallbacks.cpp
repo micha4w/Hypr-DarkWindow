@@ -5,12 +5,9 @@
 #include <expected>
 #include <optional>
 
-#include "CustomShader.h"
+#include "DarkWindow.h"
 #include "ShadeManager.h"
-#include "State.h"
 #include "config/lua/bindings/LuaBindingsInternal.hpp"
-#include "cursor-shape-v1.hpp"
-#include "debug/log/Logger.hpp"
 
 
 namespace HyprLua = Config::Lua::Bindings::Internal;
@@ -182,7 +179,7 @@ int LuaCallbacks::loadShader(lua_State* L)
         return HyprLua::configError(L, "darkwindow.load_shader: " + argsResult.error());
 
     g.UserShaders.push_back(
-        State::UserShader{
+        DarkWindow::UserShader{
             .Id = id,
             .From = from,
             .Path = path,

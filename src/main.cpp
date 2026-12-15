@@ -1,7 +1,7 @@
 #include <unistd.h>
 
 #include "CustomShader.h"
-#include "State.h"
+#include "DarkWindow.h"
 
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle)
 {
@@ -174,7 +174,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle)
 APICALL EXPORT void PLUGIN_EXIT()
 {
     g.RemoveConfigValues();
-    g = State();
+    g = DarkWindow();
 }
 
 APICALL EXPORT std::string PLUGIN_API_VERSION()
