@@ -27,7 +27,7 @@
           hyprlandPackage = hyprland.packages.${system}.hyprland;
         in
         rec {
-          Hypr-DarkWindow = pkgs.gcc14Stdenv.mkDerivation {
+          Hypr-DarkWindow = hyprlandPackage.stdenv.mkDerivation {
             pname = "Hypr-DarkWindow";
             version = "5.5.0";
             src = nix-filter.lib {
@@ -69,7 +69,8 @@
             nativeBuildInputs = with pkgs; [
               clang-tools
               jq
-              chromium
+              # chromium
+              # waybar
             ];
 
             inputsFrom = [ self.packages.${system}.Hypr-DarkWindow ];

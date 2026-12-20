@@ -153,7 +153,11 @@ uniform vec2  x_WindowSize;
 uniform float x_MonitorScale;
 
 vec4 x_Texture(vec2 texCoord) {
+#if USE_RGBA
     return texture(x_Tex, texCoord);
+#else
+    return vec4(texture(x_Tex, texCoord).rgb, 1.0);
+#endif
 }
 
 vec4 x_TextureOffset(vec2 pixelOffset) {
@@ -202,6 +206,7 @@ void CompiledShaders::TestCompilation(const std::string& id, const Uniforms& arg
 precision highp float;
 
 #define USE_EXTERNAL 0
+#define USE_RGBA 0
 
 in vec2 v_texcoord;
 uniform sampler2D tex;
