@@ -1,27 +1,56 @@
-name: Hyprland Breaking Change Notifier
+name: Hyprland breaking change notifier
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main]
   schedule:
     - cron: "0 3 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: zjeffer/hyprland-arch:latest
     steps:
-    - name: Install dependencies
-      run: |
-        sudo -u user sh -c "paru -Syu --noconfirm aquamarine-git hyprland-git hyprutils-git hyprwayland-scanner-git"
-    - name: Checkout current repository
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+    - uses: cachix/install-nix-action@v32
+      with:
+        extra_nix_config: |
+          extra-substituters = https://hyprland.cachix.org
+          extra-trusted-public-keys = hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
 
-    - name: Build current repository
-      run: make all
+    - uses: actions/cache/restore@v6
+      id: last
+      # if: github.event_name == 'schedule'
+      with:
+        path: .cache-file
+        key: hyprland-
+
+    - name: Hyprland Cachix
+      id: hyprland
+      run: |
+        git clone -q --bare --filter=tree:0 --depth 200 https://github.com/hyprwm/Hyprland /tmp/hyprland
+        for rev in $(git -C /tmp/hyprland log --format=%H); do
+          [ "hyprland-$rev" = "${{ steps.last.outputs.cache-matched-key }}" ] && break
+          if nix path-info --eval-store auto --store https://hyprland.cachix.org "github:hyprwm/Hyprland/$rev#hyprland.dev"; then
+            echo "rev=$rev" >> "$GITHUB_OUTPUT"
+            break
+          fi
+        done
+
+    - name: Build
+      if: steps.hyprland.outputs.rev
+      run: |
+        nix build -L --no-link --override-input hyprland "github:hyprwm/Hyprland/${{ steps.hyprland.outputs.rev }}"
+        touch .cache-file
+
+    - uses: actions/cache/save@v6
+      # if: github.ref == 'refs/heads/main' && steps.hyprland.outputs.rev
+      if: steps.hyprland.outputs.rev
+      with:
+        path: .cache-file
+        key: hyprland-${{ steps.hyprland.outputs.rev }}
