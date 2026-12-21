@@ -175,6 +175,7 @@ vec4 _darkwindow_texture(_darkwindow_sampler2D s, vec2 uv) {
     return c;
 }
 vec4 _darkwindow_texture(sampler2D          s, vec2 uv) { return texture(s, uv); }
+vec4 _darkwindow_texture(highp sampler3D    s, vec3 uv) { return texture(s, uv); }
 #if USE_EXTERNAL
 vec4 _darkwindow_texture(samplerExternalOES s, vec2 uv) { return texture(s, uv); }
 #endif
