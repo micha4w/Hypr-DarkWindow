@@ -55,7 +55,7 @@ struct ShaderVariant
 struct CompiledShaders
 {
     std::string CustomSource;
-    std::map<Render::SShaderVariant, ShaderVariant> FragVariants;
+    std::map<std::pair<Render::SShaderVariant, bool>, ShaderVariant> FragVariants;
     bool FailedCompilation = false;
 
     bool UsesTimeUniform = false;
@@ -65,10 +65,10 @@ struct CompiledShaders
 
     ~CompiledShaders();
 
-    std::string EditShader(std::string originalSource);
+    std::string EditShader(std::string originalSource, bool useRGBA);
     void TestCompilation(const std::string& id, const Uniforms& args);
 
-    ShaderVariant& GetOrCreateVariant(Render::SShaderVariant features, std::function<SP<CShader>()> create);
+    ShaderVariant& GetOrCreateVariant(Render::SShaderVariant features, bool forceRGBA, std::function<SP<CShader>()> create);
 };
 
 struct ShaderInstance

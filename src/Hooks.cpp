@@ -107,6 +107,8 @@ HOOK_FUNCTION(
     trampoline(thisptr, ctx, tex, box, data);
 }
 
+// #include <fstream>
+
 HOOK_FUNCTION(
     Render::GL::,
     CHyprOpenGLImpl,
@@ -119,14 +121,21 @@ HOOK_FUNCTION(
         return trampoline(thisptr, frag, variant);
 
     auto shaders = g.RenderState.ShaderConfig->ActiveShader;
+    bool usesRGBA = variant.features & Render::SH_FEAT_RGBA;
+    bool forceRGBA = !usesRGBA && shaders->Transparency;
     try
     {
         auto shader = shaders->Compiled->GetOrCreateVariant(
             variant,
+            forceRGBA,
             [&]
             {
-                std::string fragSrc = Render::shaderLoader()->getVariantSource(frag, variant);
-                std::string modifiedFragSrc = shaders->Compiled->EditShader(fragSrc);
+                Render::SShaderVariant variantRGBA = variant;
+                if (forceRGBA)
+                    variantRGBA.features |= Render::SH_FEAT_RGBA;
+
+                std::string fragSrc = Render::shaderLoader()->getVariantSource(frag, variantRGBA);
+                std::string modifiedFragSrc = shaders->Compiled->EditShader(fragSrc, usesRGBA);
 
                 // std::ofstream source("/home/micha4w/Code/Linux/Hypr-DarkWindow/scratchpad/" + shaders->ID + ".frag");
                 // source << modifiedFragSrc;

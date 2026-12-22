@@ -13,7 +13,7 @@ struct ShaderDefinition
     std::string Source;
 
     Uniforms Args;
-    IntroducesTransparency Transparency;
+    IntroducesTransparency Transparency = IntroducesTransparency::No;
     std::optional<float> FadeInSpeed, FadeOutSpeed;
     std::optional<float> AnimationInterval;
 

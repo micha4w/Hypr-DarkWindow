@@ -142,9 +142,9 @@ CompiledShaders::~CompiledShaders()
     FragVariants.clear();
 }
 
-std::string CompiledShaders::EditShader(std::string originalSource)
+std::string CompiledShaders::EditShader(std::string originalSource, bool useRGBA)
 {
-    std::string source = R"glsl(
+    std::string source = std::string(R"glsl(
 uniform float x_Time;
 uniform float x_FadeIn;
 uniform float x_FadeOut;
@@ -153,11 +153,10 @@ uniform vec2  x_WindowSize;
 uniform float x_MonitorScale;
 
 vec4 x_Texture(vec2 texCoord) {
-#if USE_RGBA
-    return texture(x_Tex, texCoord);
-#else
-    return vec4(texture(x_Tex, texCoord).rgb, 1.0);
-#endif
+
+    return
+)glsl") + (useRGBA ? "texture(x_Tex, texCoord)" : "vec4(texture(x_Tex, texCoord).rgb, 1.0)") +
+                         R"glsl(;
 }
 
 vec4 x_TextureOffset(vec2 pixelOffset) {
@@ -206,8 +205,23 @@ void CompiledShaders::TestCompilation(const std::string& id, const Uniforms& arg
 #version 300 es
 precision highp float;
 
-#define USE_EXTERNAL 0
 #define USE_RGBA 0
+#define USE_DISCARD 0
+#define USE_TINT 0
+#define USE_ROUNDING 0
+#define USE_CM 0
+#define USE_TON0MAP 0
+#define USE_SDR_MOD 0
+#define USE_BLUR 0
+#define USE_ICC 0
+#define USE_MIRROR 0
+#define USE_MOTION_BLUR 0
+#define USE_BLUR_ALPHA_MASK 0
+#define USE_BLUR_MATTE 0
+#define USE_BLUR_PROPORTIONAL 0
+#define USE_EXTERNAL 0
+#define SOURCE_TF 0
+#define TARGET_TF 0
 
 in vec2 v_texcoord;
 uniform sampler2D tex;
@@ -220,7 +234,7 @@ void main() {
 }
     )glsl";
 
-    std::string testFrag = EditShader(testFragSource);
+    std::string testFrag = EditShader(testFragSource, true);
     auto testShader = SP(new CShader());
 
     Render::GL::gl()->makeEGLCurrent();
@@ -245,16 +259,18 @@ void main() {
     }
 }
 
-ShaderVariant& CompiledShaders::GetOrCreateVariant(Render::SShaderVariant features, std::function<SP<CShader>()> create)
+ShaderVariant&
+CompiledShaders::GetOrCreateVariant(Render::SShaderVariant features, bool forceRGBA, std::function<SP<CShader>()> create)
 {
     try
     {
-        auto compiled_it = FragVariants.find(features);
+        auto key = std::pair{ features, forceRGBA };
+        auto compiled_it = FragVariants.find(key);
         if (compiled_it != FragVariants.end())
             return compiled_it->second;
 
         auto newShader = create();
-        auto& variant = FragVariants[features] = ShaderVariant{ .Shader = newShader };
+        auto& variant = FragVariants[key] = ShaderVariant{ .Shader = newShader };
 
         for (auto* instance : Instances)
             variant.PrimeUniforms(instance->Args);
