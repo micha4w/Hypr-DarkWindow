@@ -197,7 +197,7 @@ int LuaCallbacks::loadShader(lua_State* L)
 
 static int dispatchedShade(lua_State* L)
 {
-    using namespace Config::Actions;
+    using namespace Actions;
 
     const char* shader = lua_tostring(L, lua_upvalueindex(1));
 
