@@ -1,6 +1,7 @@
 #include "ShadeManager.h"
 
 #include <fstream>
+#include <hyprland/src/output/Damage.hpp>
 
 #include "CustomShader.h"
 #include "PredefinedShaders.h"
@@ -14,18 +15,18 @@ static bool shouldRender(PHLLS ls, PHLMONITOR monitor)
 
 static bool shouldRender(PHLWINDOW window, PHLMONITOR monitor)
 {
-    return Render::renderer()->shouldRenderWindow(window, monitor);
+    return window->presentation().visibleOn(monitor);
 }
 
 static void damageElement(PHLLS ls)
 {
     if (auto box = ls->logicalBox())
-        Render::renderer()->damageBox(*box, false);
+        Monitor::Damage::box(*box, false);
 }
 
 static void damageElement(PHLWINDOW window)
 {
-    Render::renderer()->damageWindow(window);
+    Monitor::Damage::window(window);
 }
 
 ShaderDefinition ShaderDefinition::Parse(const std::string& shader)
